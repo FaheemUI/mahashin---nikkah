@@ -1,0 +1,6 @@
+{
+  "name": "Atelier Vows — Interactive Wedding Invitation",
+  "description": "A botanical digital wedding invitation featuring a split-door and silk curtain reveal, scratch-to-reveal heart with confetti, live countdown, venue map, bilingual English/Arabic RTL support, and RSVP customization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

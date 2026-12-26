@@ -1,0 +1,843 @@
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
+import { CalendarPlus, ChevronDown, MapPin, RotateCcw } from 'lucide-react';
+import {
+  ART_ASSETS,
+  DUA_CONTENT,
+  EVENT_SCHEDULE,
+  type InvitationData,
+  type Language,
+  UI_COPY,
+  downloadCalendarInvite,
+  getLocalizedDateParts,
+} from '../data/invitation';
+import { useParallax } from '../hooks/useParallax';
+import { AmbientMotes } from './AmbientMotes';
+import { VenueMapModal } from './VenueMapModal';
+
+interface PalaceHeroProps {
+  data: InvitationData;
+  language: Language;
+  active: boolean;
+  entering: boolean;
+  onReplay: () => void;
+}
+
+type HeroSection = 'ceremony' | 'schedule' | 'events' | 'dua' | 'thanks';
+
+// 7 native scroll-snap stops:
+// 0: Invitation | 1: Date & Venue | 2: 11:00 AM | 3: 11:30 AM | 4: 12:30 PM | 5: Dua | 6: Thanks Scroll
+const TOTAL_STOPS = 7;
+const MAX_STOP = TOTAL_STOPS - 1;
+
+const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+
+const SECTION_TO_STOP: Record<HeroSection, number> = {
+  ceremony: 0,
+  schedule: 1,
+  events: 2,
+  dua: 5,
+  thanks: 6,
+};
+
+const ROW_HEIGHT_PX = 64;
+const ROW_GAP_PX = 8;
+const ROW_PITCH_PX = ROW_HEIGHT_PX + ROW_GAP_PX;
+
+export function PalaceHero({
+  data,
+  language,
+  active,
+  entering,
+  onReplay,
+}: PalaceHeroProps) {
+  const copy = UI_COPY[language];
+  const parallax = useParallax(active);
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const scrollRafRef = useRef<number | null>(null);
+
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const [bismillahImgFailed, setBismillahImgFailed] = useState(false);
+  const [arrived, setArrived] = useState(false);
+  const [rackFocusDone, setRackFocusDone] = useState(false);
+  const [introDone, setIntroDone] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
+
+  const [scrollPos, setScrollPos] = useState(0); // continuous 0..6
+  const [thanksPlayKey, setThanksPlayKey] = useState(0);
+  const thanksTriggeredRef = useRef(false);
+
+  const dateParts = getLocalizedDateParts(data.weddingDateIso, language);
+
+  // Reveal the invitation text smoothly right as the palace archway settles into view
+  useEffect(() => {
+    if (active) {
+      setArrived(true);
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const tReveal = window.setTimeout(() => setRackFocusDone(true), reducedMotion ? 30 : 120);
+      const tIntro = window.setTimeout(() => setIntroDone(true), reducedMotion ? 80 : 2500);
+      return () => {
+        window.clearTimeout(tReveal);
+        window.clearTimeout(tIntro);
+      };
+    }
+    if (!entering) {
+      setArrived(false);
+      setRackFocusDone(false);
+      setIntroDone(false);
+      setScrollPos(0);
+      thanksTriggeredRef.current = false;
+      if (scrollerRef.current) {
+        scrollerRef.current.scrollTop = 0;
+      }
+    }
+  }, [active, entering]);
+
+  // Continuous native scroll listener for silky 60fps parallax & timeline progress
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+
+    const updateFromScroll = () => {
+      scrollRafRef.current = null;
+      const h = el.clientHeight || 1;
+      const next = clamp(el.scrollTop / h, 0, MAX_STOP);
+      setScrollPos(next);
+
+      if (next >= 5.35 && !thanksTriggeredRef.current) {
+        thanksTriggeredRef.current = true;
+        setThanksPlayKey((k) => k + 1);
+      } else if (next < 4.7 && thanksTriggeredRef.current) {
+        thanksTriggeredRef.current = false;
+      }
+    };
+
+    const onScroll = () => {
+      if (scrollRafRef.current !== null) return;
+      scrollRafRef.current = window.requestAnimationFrame(updateFromScroll);
+    };
+
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      if (scrollRafRef.current !== null) {
+        window.cancelAnimationFrame(scrollRafRef.current);
+        scrollRafRef.current = null;
+      }
+    };
+  }, []);
+
+  const scrollToStop = useCallback((stopIndex: number) => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const h = el.clientHeight || 1;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollTo({
+      top: clamp(stopIndex, 0, MAX_STOP) * h,
+      behavior: reducedMotion ? 'auto' : 'smooth',
+    });
+  }, []);
+
+  const activeSection: HeroSection =
+    scrollPos < 0.5
+      ? 'ceremony'
+      : scrollPos < 1.5
+        ? 'schedule'
+        : scrollPos < 4.5
+          ? 'events'
+          : scrollPos < 5.5
+            ? 'dua'
+            : 'thanks';
+
+  const reveal = (isCurrent: boolean, delayMs: number, kind: 'word' | 'title' | 'divider' = 'word') => {
+    if (!rackFocusDone || !isCurrent) return { className: '', style: undefined };
+    return {
+      className: `${kind}-reveal`,
+      style: { animationDelay: `${delayMs}ms` },
+    };
+  };
+
+  // Continuous multi-layer parallax blending tilt/mouse + vertical scroll journey
+  const scrollNorm = scrollPos / MAX_STOP;
+  const bgShiftX = parallax.x * -11;
+  const bgShiftY = parallax.y * -8 - scrollPos * 5.5;
+  const bgScale = 1.0 + scrollNorm * 0.085;
+  const haloShiftY = parallax.y * 1.5 - scrollPos * 3.5;
+  const motesShiftY = scrollPos * -14;
+  const textShiftX = parallax.x * 7;
+  const textShiftY = parallax.y * 4.5;
+
+  // Per-section continuous transition values
+  const ceremonyOpacity = clamp(1 - scrollPos * 1.55);
+  const ceremonyY = -scrollPos * 34;
+
+  const scheduleDist = scrollPos - 1;
+  const scheduleOpacity = clamp(1 - Math.abs(scheduleDist) * 1.65);
+  const scheduleY = -scheduleDist * 30;
+
+  // Event Schedule: ALL 3 rows enter together immediately at section start,
+  // and scrolling smoothly moves the gold indicator through 11:00 -> 11:30 -> 12:30
+  const eventsEnter = clamp((scrollPos - 1.38) / 0.5);
+  const eventsExit = clamp((scrollPos - 4.12) / 0.5);
+  const eventsOpacity = eventsEnter * (1 - eventsExit);
+  const eventsY = (1 - eventsEnter) * 26 - eventsExit * 28;
+  const eventProgress = clamp((scrollPos - 2) / 2, 0, 1); // 0..1 across 11:00 -> 11:30 -> 12:30
+  const activeEventIdx = scrollPos < 2.5 ? 0 : scrollPos < 3.5 ? 1 : 2;
+  const eventsInteractive = eventsOpacity > 0.5;
+
+  const duaDist = scrollPos - 5;
+  const duaOpacity = clamp(1 - Math.abs(duaDist) * 1.65);
+  const duaY = -duaDist * 28;
+
+  const thanksDist = scrollPos - 6;
+  const thanksOpacity = clamp(1 - Math.abs(thanksDist) * 1.7);
+  const thanksY = -thanksDist * 24;
+  const scrollUnfurlActive = rackFocusDone && scrollPos >= 5.35;
+
+  const showScrollCue = introDone && scrollPos < 0.25 && !mapOpen;
+  const overallProgress = clamp(scrollNorm, 0, 1);
+
+  return (
+    <section className="relative flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden bg-[#ECE1D2] sm:px-6 sm:py-6">
+      {/* Atmospheric desktop backdrop with gentle counter-parallax */}
+      {!heroImgFailed && (
+        <img
+          src={ART_ASSETS.palaceArchHero}
+          alt=""
+          aria-hidden="true"
+          referrerPolicy="no-referrer"
+          className="pointer-events-none absolute inset-0 hidden h-full w-full object-cover opacity-40 blur-2xl sm:block will-change-transform"
+          style={{
+            transform: `translate3d(${parallax.x * -18}px, ${parallax.y * -14 - scrollPos * 7}px, 0) scale(${1.14 + scrollNorm * 0.06})`,
+          }}
+        />
+      )}
+
+      {/* Main 9:16 Royal Palace Archway Card (full-bleed on mobile, centerpiece on desktop) */}
+      <div className="relative w-full max-w-[490px] overflow-hidden bg-[#F4E5D2] shadow-[0_24px_80px_rgba(52,32,20,0.24)] sm:rounded-sm sm:border sm:border-[#C59D5D]/35">
+        {/* Native Vertical Scroll-Snap Container with Sticky Visual Stage */}
+        <div
+          ref={scrollerRef}
+          tabIndex={-1}
+          aria-label="Wedding invitation story"
+          className={`relative h-[100dvh] w-full no-scrollbar snap-y snap-mandatory overscroll-contain outline-none sm:h-[min(92dvh,860px)] ${
+            rackFocusDone && !mapOpen ? 'overflow-y-auto' : 'overflow-y-hidden'
+          }`}
+          style={{ touchAction: rackFocusDone && !mapOpen ? 'pan-y' : 'none' }}
+        >
+          {/* Sticky Pinned Visual Stage — stays locked to the card frame while scrolling */}
+          <div className="sticky top-0 z-0 h-[100dvh] w-full overflow-hidden sm:h-[min(92dvh,860px)]">
+            {/* Layer 0: Sunset Palace Artwork — crisp settle + continuous scroll & tilt parallax */}
+            {!heroImgFailed ? (
+              <div
+                className={`h-full w-full will-change-transform ${
+                  arrived ? 'animate-arch-rack-focus' : ''
+                }`}
+              >
+                <img
+                  src={ART_ASSETS.palaceArchHero}
+                  alt="Royal scalloped palace archway with blush and ivory roses overlooking a sunset pool and seated bride and groom"
+                  referrerPolicy="no-referrer"
+                  onError={() => setHeroImgFailed(true)}
+                  className="h-full w-full object-cover object-center will-change-transform"
+                  style={{
+                    transform: rackFocusDone
+                      ? `translate3d(${bgShiftX}px, ${bgShiftY}px, 0) scale(${bgScale})`
+                      : 'translate3d(0, 0, 0)',
+                  }}
+                />
+              </div>
+            ) : (
+              <div className="h-full w-full bg-gradient-to-b from-[#F5DEC6] via-[#EBCBA9] to-[#C8A286]" />
+            )}
+
+            {/* Layer 1: Soft atmospheric sky halo with gentle scroll parallax */}
+            <div
+              className="pointer-events-none absolute inset-x-[15%] top-[26%] bottom-[36%] palace-sky-halo will-change-transform"
+              style={{
+                transform: `translate3d(${parallax.x * 2}px, ${haloShiftY}px, 0) scale(${1 + scrollNorm * 0.06})`,
+              }}
+              aria-hidden="true"
+            />
+
+            {/* Layer 1b: Subtle tilt- & scroll-reactive golden foil light glint */}
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background: `radial-gradient(ellipse 68% 48% at ${50 + parallax.x * 28}% ${40 + parallax.y * 24 + scrollNorm * 14}%, rgba(255,247,222,0.2) 0%, rgba(255,232,175,0.07) 42%, rgba(255,245,220,0) 76%)`,
+                mixBlendMode: 'soft-light',
+              }}
+              aria-hidden="true"
+            />
+
+            {/* Layer 2: Drifting Golden Bokeh Motes & Floating Blush Rose Petals with counter-scroll parallax */}
+            <div
+              className="pointer-events-none absolute -inset-y-24 inset-x-0 will-change-transform"
+              style={{
+                transform: `translate3d(0, ${motesShiftY}px, 0)`,
+              }}
+              aria-hidden="true"
+            >
+              <AmbientMotes active={active || entering} variant="palace" />
+            </div>
+
+            {/* Layer 3: Foreground Floating Typography centered strictly inside clear Nikkah archway sky */}
+            <div
+              className="absolute inset-x-[16%] top-[26%] bottom-[37%] flex flex-col items-center justify-center text-center text-[#3D2616] will-change-transform"
+              style={{
+                transform: `translate3d(${textShiftX}px, ${textShiftY}px, 0)`,
+                opacity: rackFocusDone ? 1 : 0,
+                transition: 'opacity 180ms ease-out',
+              }}
+              aria-live="polite"
+            >
+              {/* Stop 0: Invitation & Couple Details — staggered reveal on entry */}
+              <div
+                className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-1 will-change-[opacity,transform]"
+                style={{
+                  opacity: ceremonyOpacity,
+                  transform: `translate3d(0, ${ceremonyY}px, 0)`,
+                  visibility: ceremonyOpacity <= 0.01 ? 'hidden' : 'visible',
+                }}
+              >
+                {data.showBlessing && (
+                  !bismillahImgFailed ? (
+                    <img
+                      src={ART_ASSETS.bismillahCalligraphy}
+                      alt="بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيْمِ"
+                      referrerPolicy="no-referrer"
+                      onError={() => setBismillahImgFailed(true)}
+                      className={`mb-2 h-7 w-auto max-w-[168px] object-contain opacity-[0.9] select-none sm:h-9 sm:max-w-[215px] ${
+                        reveal(true, 0, 'title').className
+                      }`}
+                      style={reveal(true, 0, 'title').style}
+                      draggable={false}
+                    />
+                  ) : (
+                    <p
+                      lang="ar"
+                      dir="rtl"
+                      className={`font-arabic mb-2 text-[20px] font-bold leading-none text-[#3D2616] sm:text-[24px] ${
+                        reveal(true, 0, 'title').className
+                      }`}
+                      style={reveal(true, 0, 'title').style}
+                    >
+                      بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيْمِ
+                    </p>
+                  )
+                )}
+
+                <p
+                  className={`max-w-[235px] text-[#523722] ${
+                    language === 'ta'
+                      ? 'text-[11px] font-semibold leading-snug sm:text-[12.5px]'
+                      : 'text-[11.5px] font-semibold tracking-[0.06em] uppercase leading-snug sm:text-[12.5px]'
+                  } ${reveal(true, 520, 'word').className}`}
+                  style={reveal(true, 520, 'word').style}
+                >
+                  {data.invitationLead[language]}
+                </p>
+
+                <h1
+                  className={`mt-1.5 leading-tight text-[#8C5E26] ${
+                    language === 'ta'
+                      ? 'text-[22px] font-bold sm:text-[26px]'
+                      : 'font-script text-[clamp(2.25rem,8vw,3.05rem)] font-normal'
+                  } ${reveal(true, 900, 'title').className}`}
+                  style={{
+                    textShadow: '0 1px 10px rgba(255,249,235,0.75)',
+                    ...reveal(true, 900, 'title').style,
+                  }}
+                >
+                  {data.ceremonyTitle[language]}
+                </h1>
+
+                <p
+                  className={`mt-2 max-w-[232px] leading-snug text-[#5E402A] sm:max-w-[268px] ${
+                    language === 'ta'
+                      ? 'text-[10px] font-semibold sm:text-[12px]'
+                      : 'text-[11.5px] font-medium italic sm:text-[12.5px]'
+                  } ${reveal(true, 1480, 'word').className}`}
+                  style={reveal(true, 1480, 'word').style}
+                >
+                  {data.daughterLead[language]}
+                </p>
+
+                <p
+                  className={`mt-3 font-bold leading-snug text-[#331E11] ${
+                    language === 'ta'
+                      ? 'text-[15.5px] sm:text-[18.5px]'
+                      : 'text-[16px] tracking-[0.03em] sm:text-[19px]'
+                  } ${reveal(true, 1900, 'word').className}`}
+                  style={reveal(true, 1900, 'word').style}
+                >
+                  {data.groomName[language]}
+                </p>
+
+                <span
+                  className={`font-script my-1.5 text-[23px] leading-none text-[#9B6D30] sm:text-[27px] ${
+                    reveal(true, 2050, 'word').className
+                  }`}
+                  style={reveal(true, 2050, 'word').style}
+                >
+                  {copy.andSymbol}
+                </span>
+
+                <p
+                  className={`font-bold leading-snug text-[#331E11] ${
+                    language === 'ta'
+                      ? 'text-[15.5px] sm:text-[18.5px]'
+                      : 'text-[16px] tracking-[0.03em] sm:text-[19px]'
+                  } ${reveal(true, 2160, 'word').className}`}
+                  style={reveal(true, 2160, 'word').style}
+                >
+                  {data.brideName[language]}
+                </p>
+              </div>
+
+              {/* Stop 1: Date, Time & Venue */}
+              <div
+                className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-2 will-change-[opacity,transform]"
+                style={{
+                  opacity: scheduleOpacity,
+                  transform: `translate3d(0, ${scheduleY}px, 0)`,
+                  visibility: scheduleOpacity <= 0.01 ? 'hidden' : 'visible',
+                }}
+              >
+                <p
+                  className={`text-[#4A311E] ${
+                    language === 'ta'
+                      ? 'text-[14px] font-semibold sm:text-[15px]'
+                      : 'text-[13.5px] font-semibold tracking-[0.1em] uppercase sm:text-[15px]'
+                  }`}
+                >
+                  {dateParts.weekday}
+                </p>
+
+                <div className="mt-1 flex flex-col items-center leading-none">
+                  <span className="text-[13px] font-semibold tracking-[0.14em] text-[#7A5427] tabular-nums">
+                    {dateParts.year}
+                  </span>
+                  <span className="mt-0.5 text-[44px] font-bold leading-none text-[#8A5D24] tabular-nums sm:text-[52px]">
+                    {dateParts.dayNum}
+                  </span>
+                  <span
+                    className={`mt-1 text-[#3E2718] ${
+                      language === 'ta'
+                        ? 'text-[16.5px] font-semibold sm:text-[19px]'
+                        : 'text-[17px] font-semibold tracking-[0.1em] uppercase sm:text-[19.5px]'
+                    }`}
+                  >
+                    {dateParts.month}
+                  </span>
+                </div>
+
+                <p className="mt-2 text-[16px] font-semibold text-[#3C2516] tabular-nums sm:text-[17.5px]">
+                  {data.timeDisplay[language] || dateParts.fallbackTime}
+                </p>
+
+                <div className="my-2.5 h-px w-16 bg-[#B99352]/75" aria-hidden="true" />
+
+                <p
+                  className={`text-[#765228] ${
+                    language === 'ta'
+                      ? 'text-[11px] font-semibold'
+                      : 'text-[12px] font-semibold tracking-[0.08em] uppercase'
+                  }`}
+                >
+                  {copy.venueLabel}:
+                </p>
+                <p
+                  className={`mt-1 max-w-[252px] font-bold leading-snug text-[#331E11] ${
+                    language === 'ta'
+                      ? 'text-[13.5px] sm:text-[15.5px]'
+                      : 'text-[14.5px] tracking-[0.02em] sm:text-[16.5px]'
+                  }`}
+                >
+                  {data.venueName[language]}
+                </p>
+                <p
+                  className={`mt-0.5 text-[#4E3624] ${
+                    language === 'ta'
+                      ? 'text-[12px] font-semibold sm:text-[13px]'
+                      : 'text-[12.5px] font-medium tracking-[0.05em] sm:text-[13.5px]'
+                  }`}
+                >
+                  {data.venueCity[language]}
+                </p>
+              </div>
+
+              {/* Stops 2–4: Event Schedule — ALL items appear together immediately; scroll drives the active gold indicator */}
+              <div
+                className="absolute inset-0 flex flex-col items-center justify-center px-1 will-change-[opacity,transform]"
+                style={{
+                  opacity: eventsOpacity,
+                  transform: `translate3d(0, ${eventsY}px, 0)`,
+                  visibility: eventsOpacity <= 0.01 ? 'hidden' : 'visible',
+                  pointerEvents: eventsInteractive ? 'auto' : 'none',
+                }}
+              >
+                <h2
+                  className={`mb-2.5 leading-tight text-[#8C5E26] ${
+                    language === 'ta'
+                      ? 'text-[18.5px] font-bold sm:text-[21px]'
+                      : 'font-script text-[30px] font-normal sm:text-[35px]'
+                  }`}
+                  style={{ textShadow: '0 1px 10px rgba(255,249,235,0.75)' }}
+                >
+                  {copy.eventsTitle}
+                </h2>
+
+                <div className="relative w-full max-w-[244px] rounded-2xl border border-[#C59E55]/40 bg-[#FDF7EC]/78 px-3 py-3 shadow-[0_10px_28px_rgba(68,42,16,0.12)] backdrop-blur-[3px] sm:max-w-[274px]">
+                  <div className="relative pl-6">
+                    {/* Continuous background vertical timeline track */}
+                    <span
+                      className="pointer-events-none absolute left-[7px] w-[2px] rounded-full bg-[#C59E55]/28"
+                      style={{
+                        top: `${ROW_HEIGHT_PX / 2}px`,
+                        height: `${ROW_PITCH_PX * 2}px`,
+                      }}
+                      aria-hidden="true"
+                    />
+                    {/* Animated gold fill line driven smoothly by scrollPos */}
+                    <span
+                      className="pointer-events-none absolute left-[7px] w-[2px] origin-top rounded-full bg-gradient-to-b from-[#D2A959] to-[#9A6B26] will-change-transform"
+                      style={{
+                        top: `${ROW_HEIGHT_PX / 2}px`,
+                        height: `${ROW_PITCH_PX * 2}px`,
+                        transform: `scaleY(${eventProgress})`,
+                      }}
+                      aria-hidden="true"
+                    />
+
+                    {/* Gliding soft ivory highlight pill behind active timing */}
+                    <span
+                      className="pointer-events-none absolute left-6 right-0 top-0 rounded-xl border border-[#C59E55]/50 bg-[#FFFBF2]/95 shadow-[0_4px_14px_rgba(120,82,30,0.14)] will-change-transform"
+                      style={{
+                        height: `${ROW_HEIGHT_PX}px`,
+                        transform: `translate3d(0, ${eventProgress * ROW_PITCH_PX * 2}px, 0)`,
+                      }}
+                      aria-hidden="true"
+                    />
+
+                    {/* Gliding luminous active dot traveling down the timeline rail */}
+                    <span
+                      className="pointer-events-none absolute left-[2px] z-10 h-3 w-3 rounded-full border-2 border-[#FFFBF2] bg-[#B68534] shadow-[0_0_0_3px_rgba(197,155,78,0.28)] will-change-transform"
+                      style={{
+                        top: `${ROW_HEIGHT_PX / 2 - 6}px`,
+                        transform: `translate3d(0, ${eventProgress * ROW_PITCH_PX * 2}px, 0)`,
+                      }}
+                      aria-hidden="true"
+                    />
+
+                    {/* Quiet rail marker dots centered exactly on each timing row */}
+                    {EVENT_SCHEDULE.map((item, idx) => (
+                      <span
+                        key={`dot-${item.time}`}
+                        className="pointer-events-none absolute left-[5px] h-1.5 w-1.5 rounded-full bg-[#B99352]/65"
+                        style={{
+                          top: `${ROW_HEIGHT_PX / 2 + idx * ROW_PITCH_PX - 3}px`,
+                        }}
+                        aria-hidden="true"
+                      />
+                    ))}
+
+                    {/* All 3 schedule items rendered together from the very moment the section enters */}
+                    <div className="relative z-10 flex flex-col" style={{ gap: `${ROW_GAP_PX}px` }}>
+                      {EVENT_SCHEDULE.map((item, idx) => {
+                        const isActive = activeEventIdx === idx;
+                        return (
+                          <button
+                            key={item.time}
+                            type="button"
+                            onClick={() => scrollToStop(2 + idx)}
+                            className="flex w-full items-center rounded-xl px-3 py-2 text-left transition-colors"
+                            style={{ height: `${ROW_HEIGHT_PX}px` }}
+                          >
+                            <div className="flex min-w-0 flex-col justify-center gap-0.5">
+                              <span
+                                className={`text-[11px] font-bold tracking-[0.09em] tabular-nums transition-colors duration-300 sm:text-[11.5px] ${
+                                  isActive ? 'text-[#8C5D1E]' : 'text-[#8C6A44]/75'
+                                }`}
+                              >
+                                {item.time}
+                              </span>
+                              <span
+                                className={`leading-[1.35] transition-colors duration-300 ${
+                                  language === 'ta'
+                                    ? 'text-[11.5px] font-semibold sm:text-[12.5px]'
+                                    : 'text-[12.5px] font-semibold sm:text-[13.5px]'
+                                } ${isActive ? 'text-[#2D1A0E]' : 'text-[#5C412B]/78'}`}
+                              >
+                                {item.label[language]}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Stop 5: Dua (துஆ) */}
+              <div
+                className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-1 will-change-[opacity,transform]"
+                style={{
+                  opacity: duaOpacity,
+                  transform: `translate3d(0, ${duaY}px, 0)`,
+                  visibility: duaOpacity <= 0.01 ? 'hidden' : 'visible',
+                }}
+              >
+                <h2
+                  className={`mb-2 leading-tight text-[#8C5E26] ${
+                    language === 'ta'
+                      ? 'text-[18.5px] font-bold sm:text-[21px]'
+                      : 'font-script text-[31px] font-normal sm:text-[35px]'
+                  }`}
+                  style={{ textShadow: '0 1px 10px rgba(255,249,235,0.75)' }}
+                >
+                  {copy.duaTitle}
+                </h2>
+
+                <div className="w-full max-w-[248px] rounded-2xl border border-[#C59E55]/42 bg-[#FDF7EC]/82 px-3.5 py-3 text-center shadow-[0_10px_28px_rgba(68,42,16,0.12)] backdrop-blur-[3px] sm:max-w-[280px] sm:px-4 sm:py-3.5">
+                  <p
+                    lang="ar"
+                    dir="rtl"
+                    className="font-arabic text-[15.5px] font-bold leading-[1.7] text-[#2F1B0E] sm:text-[18px]"
+                  >
+                    {DUA_CONTENT.arabic}
+                  </p>
+
+                  <div className="mx-auto my-2 h-px w-12 bg-[#B99352]/70" aria-hidden="true" />
+
+                  <p
+                    className={`leading-snug text-[#6B4A2B] ${
+                      language === 'ta'
+                        ? 'text-[9.5px] font-semibold sm:text-[10.5px]'
+                        : 'text-[11px] font-medium italic sm:text-[12px]'
+                    }`}
+                  >
+                    {DUA_CONTENT.transliteration[language]}
+                  </p>
+
+                  <p
+                    className={`mt-2 leading-snug text-[#3B2516] ${
+                      language === 'ta'
+                        ? 'text-[9.5px] font-semibold sm:text-[10.5px]'
+                        : 'text-[11.5px] font-medium sm:text-[12.5px]'
+                    }`}
+                  >
+                    {DUA_CONTENT.meaning[language]}
+                  </p>
+                </div>
+              </div>
+
+              {/* Stop 6: Royal Top-to-Bottom Unfurling Scroll — Advance Thanks Note */}
+              <div
+                className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-1 will-change-[opacity,transform]"
+                style={{
+                  opacity: thanksOpacity,
+                  transform: `translate3d(0, ${thanksY}px, 0)`,
+                  visibility: thanksOpacity <= 0.01 ? 'hidden' : 'visible',
+                }}
+              >
+                <div className="relative flex w-full max-w-[238px] flex-col items-center sm:max-w-[264px]">
+                  {/* Top Ornate Gold Scroll Roller */}
+                  <div className="relative z-20 flex w-[108%] items-center" aria-hidden="true">
+                    <span className="h-4 w-2.5 shrink-0 rounded-full border border-[#8E6628]/80 bg-gradient-to-b from-[#EAD092] via-[#C19344] to-[#7D5720] shadow-sm" />
+                    <span className="h-2.5 flex-1 bg-gradient-to-b from-[#F4DFAA] via-[#C99B4C] to-[#8C6425] shadow-[0_2px_6px_rgba(68,42,16,0.28)]" />
+                    <span className="h-4 w-2.5 shrink-0 rounded-full border border-[#8E6628]/80 bg-gradient-to-b from-[#EAD092] via-[#C19344] to-[#7D5720] shadow-sm" />
+                  </div>
+
+                  {/* Parchment Scroll Sheet unfurling cleanly from top to bottom */}
+                  <div className="relative w-full">
+                    <div
+                      key={scrollUnfurlActive ? `scroll-${thanksPlayKey}` : 'scroll-idle'}
+                      className={`relative w-full overflow-hidden border-x border-[#C49E5A]/55 bg-gradient-to-b from-[#F7EBD6]/96 via-[#FDF7EC]/96 to-[#F1E0C4]/96 px-4 py-5 shadow-[0_14px_30px_rgba(66,40,18,0.18)] backdrop-blur-[2px] sm:px-5 sm:py-6 ${
+                        scrollUnfurlActive ? 'animate-scroll-unfurl' : ''
+                      }`}
+                    >
+                      <div
+                        className="pointer-events-none absolute inset-1.5 border border-[#C59E55]/35"
+                        aria-hidden="true"
+                      />
+
+                      <div className="relative flex flex-col items-center text-center">
+                        <h2
+                          className={`leading-tight text-[#8C5E26] ${
+                            language === 'ta'
+                              ? 'text-[17px] font-bold sm:text-[19.5px]'
+                              : 'font-script text-[30px] font-normal sm:text-[34px]'
+                          }`}
+                        >
+                          {copy.thanksTitle}
+                        </h2>
+
+                        <div
+                          className="my-2.5 h-px w-12 bg-[#B99352]/75"
+                          aria-hidden="true"
+                        />
+
+                        <p
+                          className={`max-w-[208px] leading-relaxed text-[#422B1B] sm:max-w-[232px] ${
+                            language === 'ta'
+                              ? 'text-[11.5px] font-semibold sm:text-[12.5px]'
+                              : 'text-[13px] font-medium italic sm:text-[14px]'
+                          }`}
+                        >
+                          {copy.thanksMessage}
+                        </p>
+
+                        <p
+                          className={`mt-3 text-[#7A5427] ${
+                            language === 'ta'
+                              ? 'text-[11px] font-semibold'
+                              : 'text-[11.5px] font-semibold tracking-[0.06em]'
+                          }`}
+                        >
+                          {copy.thanksClosing}
+                        </p>
+                        <p
+                          className={`mt-0.5 font-bold leading-snug text-[#331E11] ${
+                            language === 'ta'
+                              ? 'text-[13px] sm:text-[14.5px]'
+                              : 'text-[14px] tracking-[0.03em] sm:text-[15.5px]'
+                          }`}
+                        >
+                          {data.groomName[language]}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Gliding Bottom Gold Roller following the unfurl edge downward */}
+                    <div
+                      key={scrollUnfurlActive ? `roller-${thanksPlayKey}` : 'roller-idle'}
+                      className={`pointer-events-none absolute -inset-x-[4%] top-0 z-20 flex h-full items-start ${
+                        scrollUnfurlActive ? 'animate-scroll-roller' : ''
+                      }`}
+                      style={
+                        {
+                          '--scroll-drop': 'calc(100% - 10px)',
+                        } as CSSProperties
+                      }
+                      aria-hidden="true"
+                    >
+                      <div className="flex w-full items-center">
+                        <span className="h-4 w-2.5 shrink-0 rounded-full border border-[#8E6628]/80 bg-gradient-to-b from-[#EAD092] via-[#C19344] to-[#7D5720] shadow-sm" />
+                        <span className="h-2.5 flex-1 bg-gradient-to-b from-[#F4DFAA] via-[#C99B4C] to-[#8C6425] shadow-[0_4px_10px_rgba(68,42,16,0.3)]" />
+                        <span className="h-4 w-2.5 shrink-0 rounded-full border border-[#8E6628]/80 bg-gradient-to-b from-[#EAD092] via-[#C19344] to-[#7D5720] shadow-sm" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 7 Invisible Snap Slides overlaid cleanly with pointer-events-none so clicks pass straight through */}
+          <div
+            className="pointer-events-none relative z-10 -mt-[100dvh] sm:-mt-[min(92dvh,860px)]"
+            aria-hidden="true"
+          >
+            {Array.from({ length: TOTAL_STOPS }).map((_, idx) => (
+              <div
+                key={idx}
+                className="h-[100dvh] w-full snap-start snap-always sm:h-[min(92dvh,860px)]"
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Gentle Scroll Cue positioned cleanly above bottom controls with zero overlap */}
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-[96px] z-20 flex justify-center transition-opacity duration-500 sm:bottom-[114px]"
+          style={{ opacity: showScrollCue ? 1 : 0 }}
+          aria-hidden="true"
+        >
+          <div className="animate-scroll-hint inline-flex items-center gap-1 rounded-full bg-[#FAF4EA]/90 px-3 py-1 text-[10.5px] font-semibold text-[#5E402A] shadow-sm backdrop-blur-sm sm:text-[11.5px]">
+            <span>{copy.scrollHint}</span>
+            <ChevronDown className="h-3.5 w-3.5 text-[#8C5E26]" />
+          </div>
+        </div>
+
+        {/* Layer 4: Fixed Bottom Controls — exact same placement, now synced with native scrolling */}
+        <div
+          className="absolute inset-x-0 bottom-2.5 z-30 flex flex-col items-center gap-1.5 px-1.5 pb-[env(safe-area-inset-bottom)] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:bottom-4 sm:gap-2 sm:px-3"
+          style={{
+            opacity: rackFocusDone ? 1 : 0,
+            transform: rackFocusDone ? 'translateY(0)' : 'translateY(14px)',
+            transitionDelay: '220ms',
+          }}
+        >
+          <div className="relative inline-flex max-w-full items-center gap-0.5 overflow-x-auto no-scrollbar rounded-full border border-[#C7A062]/45 bg-[#FAF4EA]/92 p-0.5 shadow-sm backdrop-blur-md">
+            {(
+              [
+                ['ceremony', copy.invitationTab],
+                ['schedule', copy.dateVenueTab],
+                ['events', copy.eventsTab],
+                ['dua', copy.duaTab],
+                ['thanks', copy.thanksTab],
+              ] as const
+            ).map(([section, label]) => (
+              <button
+                key={section}
+                type="button"
+                onClick={() => scrollToStop(SECTION_TO_STOP[section])}
+                className={`min-h-[29px] shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[9.5px] font-semibold transition-colors min-[390px]:px-2.5 min-[390px]:text-[10px] sm:min-h-[33px] sm:px-3 sm:text-[11px] ${
+                  activeSection === section
+                    ? 'bg-[#6F4E37] text-[#FAF5EC]'
+                    : 'text-[#5A422F] hover:text-[#2D1E13]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+
+            {/* Continuous golden scroll progress hairline */}
+            <span
+              className="pointer-events-none absolute inset-x-3 bottom-0 h-[1.5px] origin-left bg-[#C59B4E]/80"
+              style={{ transform: `scaleX(${overallProgress})` }}
+              aria-hidden="true"
+            />
+          </div>
+
+          <div className="flex max-w-full items-center justify-center gap-1 sm:gap-1.5">
+            <button
+              type="button"
+              onClick={() => downloadCalendarInvite(data)}
+              className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-[#2C1E14]/65 px-2.5 py-0.5 text-[10px] font-semibold text-[#FAF5EC] backdrop-blur-md transition-colors hover:bg-[#2C1E14]/85 sm:min-h-[34px] sm:gap-1.5 sm:px-3.5 sm:text-[11px]"
+            >
+              <CalendarPlus className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+              <span className="whitespace-nowrap">{copy.saveTheDate}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMapOpen(true)}
+              className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-[#2C1E14]/65 px-2.5 py-0.5 text-[10px] font-semibold text-[#FAF5EC] backdrop-blur-md transition-colors hover:bg-[#2C1E14]/85 sm:min-h-[34px] sm:gap-1.5 sm:px-3.5 sm:text-[11px]"
+            >
+              <MapPin className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+              <span className="whitespace-nowrap">{copy.openMaps}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onReplay}
+              className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-[#2C1E14]/65 px-2.5 py-0.5 text-[10px] font-semibold text-[#FAF5EC] backdrop-blur-md transition-colors hover:bg-[#2C1E14]/85 sm:min-h-[34px] sm:gap-1.5 sm:px-3.5 sm:text-[11px]"
+            >
+              <RotateCcw className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+              <span className="whitespace-nowrap">{copy.replay}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <VenueMapModal
+        open={mapOpen}
+        data={data}
+        language={language}
+        onClose={() => setMapOpen(false)}
+      />
+    </section>
+  );
+}
