@@ -39,8 +39,8 @@ const SECTION_TO_STOP: Record<HeroSection, number> = {
   thanks: 6,
 };
 
-const ROW_HEIGHT_PX = 64;
-const ROW_GAP_PX = 8;
+const ROW_HEIGHT_PX = 72;
+const ROW_GAP_PX = 9;
 const ROW_PITCH_PX = ROW_HEIGHT_PX + ROW_GAP_PX;
 
 export function PalaceHero({
@@ -163,8 +163,8 @@ export function PalaceHero({
   const bgScale = 1.0 + scrollNorm * 0.085;
   const haloShiftY = parallax.y * 1.5 - scrollPos * 3.5;
   const motesShiftY = scrollPos * -14;
-  const textShiftX = parallax.x * 7;
-  const textShiftY = parallax.y * 4.5;
+  const textShiftX = parallax.x * 4.5;
+  const textShiftY = parallax.y * 4;
 
   // Per-section continuous transition values
   const ceremonyOpacity = clamp(1 - scrollPos * 1.55);
@@ -252,7 +252,7 @@ export function PalaceHero({
 
             {/* Layer 1: Soft atmospheric sky halo with gentle scroll parallax */}
             <div
-              className="pointer-events-none absolute inset-x-[15%] top-[26%] bottom-[36%] palace-sky-halo will-change-transform"
+              className="pointer-events-none absolute inset-x-[8%] top-[22%] bottom-[36%] palace-sky-halo will-change-transform"
               style={{
                 transform: `translate3d(${parallax.x * 2}px, ${haloShiftY}px, 0) scale(${1 + scrollNorm * 0.06})`,
               }}
@@ -282,7 +282,7 @@ export function PalaceHero({
 
             {/* Layer 3: Foreground Floating Typography centered strictly inside clear Nikkah archway sky */}
             <div
-              className="absolute inset-x-[16%] top-[26%] bottom-[37%] flex flex-col items-center justify-center text-center text-[#3D2616] will-change-transform"
+              className="absolute inset-x-[8%] top-[23%] bottom-[37%] flex flex-col items-center justify-center text-center text-[#3D2616] will-change-transform"
               style={{
                 transform: `translate3d(${textShiftX}px, ${textShiftY}px, 0)`,
                 opacity: rackFocusDone ? 1 : 0,
@@ -306,7 +306,7 @@ export function PalaceHero({
                       alt="بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيْمِ"
                       referrerPolicy="no-referrer"
                       onError={() => setBismillahImgFailed(true)}
-                      className={`mb-2 h-7 w-auto max-w-[168px] object-contain opacity-[0.9] select-none sm:h-9 sm:max-w-[215px] ${
+                      className={`mb-2.5 h-10 w-auto max-w-[240px] object-contain opacity-[0.92] select-none sm:h-12 sm:max-w-[270px] ${
                         reveal(true, 0, 'title').className
                       }`}
                       style={reveal(true, 0, 'title').style}
@@ -316,7 +316,7 @@ export function PalaceHero({
                     <p
                       lang="ar"
                       dir="rtl"
-                      className={`font-arabic mb-2 text-[20px] font-bold leading-none text-[#3D2616] sm:text-[24px] ${
+                      className={`font-arabic mb-2.5 text-[28px] font-bold leading-none text-[#3D2616] sm:text-[32px] ${
                         reveal(true, 0, 'title').className
                       }`}
                       style={reveal(true, 0, 'title').style}
@@ -327,10 +327,10 @@ export function PalaceHero({
                 )}
 
                 <p
-                  className={`max-w-[235px] text-[#523722] ${
+                  className={`max-w-[300px] text-[#523722] ${
                     language === 'ta'
-                      ? 'text-[11px] font-semibold leading-snug sm:text-[12.5px]'
-                      : 'text-[11.5px] font-semibold tracking-[0.06em] uppercase leading-snug sm:text-[12.5px]'
+                      ? 'text-[14px] font-semibold leading-snug sm:text-[15.5px]'
+                      : 'text-[13.5px] font-semibold tracking-[0.07em] uppercase leading-snug sm:text-[15px]'
                   } ${reveal(true, 520, 'word').className}`}
                   style={reveal(true, 520, 'word').style}
                 >
@@ -340,8 +340,8 @@ export function PalaceHero({
                 <h1
                   className={`mt-1.5 leading-tight text-[#8C5E26] ${
                     language === 'ta'
-                      ? 'text-[22px] font-bold sm:text-[26px]'
-                      : 'font-script text-[clamp(2.25rem,8vw,3.05rem)] font-normal'
+                      ? 'text-[29px] font-bold sm:text-[34px]'
+                      : 'font-script text-[clamp(2.85rem,11vw,3.9rem)] font-normal'
                   } ${reveal(true, 900, 'title').className}`}
                   style={{
                     textShadow: '0 1px 10px rgba(255,249,235,0.75)',
@@ -352,10 +352,10 @@ export function PalaceHero({
                 </h1>
 
                 <p
-                  className={`mt-2 max-w-[232px] leading-snug text-[#5E402A] sm:max-w-[268px] ${
+                  className={`mt-2 max-w-[305px] leading-snug text-[#5E402A] sm:max-w-[340px] ${
                     language === 'ta'
-                      ? 'text-[10px] font-semibold sm:text-[12px]'
-                      : 'text-[11.5px] font-medium italic sm:text-[12.5px]'
+                      ? 'text-[13.5px] font-semibold sm:text-[15px]'
+                      : 'text-[15px] font-medium italic sm:text-[16.5px]'
                   } ${reveal(true, 1480, 'word').className}`}
                   style={reveal(true, 1480, 'word').style}
                 >
@@ -365,8 +365,8 @@ export function PalaceHero({
                 <p
                   className={`mt-3 font-bold leading-snug text-[#331E11] ${
                     language === 'ta'
-                      ? 'text-[15.5px] sm:text-[18.5px]'
-                      : 'text-[16px] tracking-[0.03em] sm:text-[19px]'
+                      ? 'text-[20px] sm:text-[23px]'
+                      : 'text-[20.5px] tracking-[0.02em] sm:text-[23.5px]'
                   } ${reveal(true, 1900, 'word').className}`}
                   style={reveal(true, 1900, 'word').style}
                 >
@@ -374,7 +374,7 @@ export function PalaceHero({
                 </p>
 
                 <span
-                  className={`font-script my-1.5 text-[23px] leading-none text-[#9B6D30] sm:text-[27px] ${
+                  className={`font-script my-1.5 text-[30px] leading-none text-[#9B6D30] sm:text-[34px] ${
                     reveal(true, 2050, 'word').className
                   }`}
                   style={reveal(true, 2050, 'word').style}
@@ -385,8 +385,8 @@ export function PalaceHero({
                 <p
                   className={`font-bold leading-snug text-[#331E11] ${
                     language === 'ta'
-                      ? 'text-[15.5px] sm:text-[18.5px]'
-                      : 'text-[16px] tracking-[0.03em] sm:text-[19px]'
+                      ? 'text-[20px] sm:text-[23px]'
+                      : 'text-[20.5px] tracking-[0.02em] sm:text-[23.5px]'
                   } ${reveal(true, 2160, 'word').className}`}
                   style={reveal(true, 2160, 'word').style}
                 >
@@ -396,7 +396,7 @@ export function PalaceHero({
 
               {/* Stop 1: Date, Time & Venue */}
               <div
-                className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-2 will-change-[opacity,transform]"
+                className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-1 will-change-[opacity,transform]"
                 style={{
                   opacity: scheduleOpacity,
                   transform: `translate3d(0, ${scheduleY}px, 0)`,
@@ -406,51 +406,51 @@ export function PalaceHero({
                 <p
                   className={`text-[#4A311E] ${
                     language === 'ta'
-                      ? 'text-[14px] font-semibold sm:text-[15px]'
-                      : 'text-[13.5px] font-semibold tracking-[0.1em] uppercase sm:text-[15px]'
+                      ? 'text-[17.5px] font-semibold sm:text-[19.5px]'
+                      : 'text-[16px] font-semibold tracking-[0.11em] uppercase sm:text-[18px]'
                   }`}
                 >
                   {dateParts.weekday}
                 </p>
 
                 <div className="mt-1 flex flex-col items-center leading-none">
-                  <span className="text-[13px] font-semibold tracking-[0.14em] text-[#7A5427] tabular-nums">
+                  <span className="text-[16px] font-semibold tracking-[0.14em] text-[#7A5427] tabular-nums sm:text-[17.5px]">
                     {dateParts.year}
                   </span>
-                  <span className="mt-0.5 text-[44px] font-bold leading-none text-[#8A5D24] tabular-nums sm:text-[52px]">
+                  <span className="mt-0.5 text-[58px] font-bold leading-none text-[#8A5D24] tabular-nums sm:text-[68px]">
                     {dateParts.dayNum}
                   </span>
                   <span
                     className={`mt-1 text-[#3E2718] ${
                       language === 'ta'
-                        ? 'text-[16.5px] font-semibold sm:text-[19px]'
-                        : 'text-[17px] font-semibold tracking-[0.1em] uppercase sm:text-[19.5px]'
+                        ? 'text-[21px] font-semibold sm:text-[24px]'
+                        : 'text-[21px] font-semibold tracking-[0.1em] uppercase sm:text-[24px]'
                     }`}
                   >
                     {dateParts.month}
                   </span>
                 </div>
 
-                <p className="mt-2 text-[16px] font-semibold text-[#3C2516] tabular-nums sm:text-[17.5px]">
+                <p className="mt-2.5 text-[19.5px] font-semibold text-[#3C2516] tabular-nums sm:text-[22px]">
                   {data.timeDisplay[language] || dateParts.fallbackTime}
                 </p>
 
-                <div className="my-2.5 h-px w-16 bg-[#B99352]/75" aria-hidden="true" />
+                <div className="my-3 h-px w-20 bg-[#B99352]/75" aria-hidden="true" />
 
                 <p
                   className={`text-[#765228] ${
                     language === 'ta'
-                      ? 'text-[11px] font-semibold'
-                      : 'text-[12px] font-semibold tracking-[0.08em] uppercase'
+                      ? 'text-[13.5px] font-semibold sm:text-[15px]'
+                      : 'text-[13.5px] font-semibold tracking-[0.09em] uppercase sm:text-[15px]'
                   }`}
                 >
                   {copy.venueLabel}:
                 </p>
                 <p
-                  className={`mt-1 max-w-[252px] font-bold leading-snug text-[#331E11] ${
+                  className={`mt-1 max-w-[312px] font-bold leading-snug text-[#331E11] sm:max-w-[350px] ${
                     language === 'ta'
-                      ? 'text-[13.5px] sm:text-[15.5px]'
-                      : 'text-[14.5px] tracking-[0.02em] sm:text-[16.5px]'
+                      ? 'text-[18px] sm:text-[20.5px]'
+                      : 'text-[18.5px] tracking-[0.02em] sm:text-[21px]'
                   }`}
                 >
                   {data.venueName[language]}
@@ -458,8 +458,8 @@ export function PalaceHero({
                 <p
                   className={`mt-0.5 text-[#4E3624] ${
                     language === 'ta'
-                      ? 'text-[12px] font-semibold sm:text-[13px]'
-                      : 'text-[12.5px] font-medium tracking-[0.05em] sm:text-[13.5px]'
+                      ? 'text-[15.5px] font-semibold sm:text-[17.5px]'
+                      : 'text-[15.5px] font-medium tracking-[0.04em] sm:text-[17.5px]'
                   }`}
                 >
                   {data.venueCity[language]}
@@ -468,7 +468,7 @@ export function PalaceHero({
 
               {/* Stops 2–4: Event Schedule — ALL items appear together immediately; scroll drives the active gold indicator */}
               <div
-                className="absolute inset-0 flex flex-col items-center justify-center px-1 will-change-[opacity,transform]"
+                className="absolute inset-0 flex flex-col items-center justify-center px-0.5 will-change-[opacity,transform]"
                 style={{
                   opacity: eventsOpacity,
                   transform: `translate3d(0, ${eventsY}px, 0)`,
@@ -479,15 +479,15 @@ export function PalaceHero({
                 <h2
                   className={`mb-2.5 leading-tight text-[#8C5E26] ${
                     language === 'ta'
-                      ? 'text-[18.5px] font-bold sm:text-[21px]'
-                      : 'font-script text-[30px] font-normal sm:text-[35px]'
+                      ? 'text-[23px] font-bold sm:text-[26px]'
+                      : 'font-script text-[39px] font-normal sm:text-[45px]'
                   }`}
                   style={{ textShadow: '0 1px 10px rgba(255,249,235,0.75)' }}
                 >
                   {copy.eventsTitle}
                 </h2>
 
-                <div className="relative w-full max-w-[244px] rounded-2xl border border-[#C59E55]/40 bg-[#FDF7EC]/78 px-3 py-3 shadow-[0_10px_28px_rgba(68,42,16,0.12)] backdrop-blur-[3px] sm:max-w-[274px]">
+                <div className="relative w-full max-w-[312px] rounded-2xl border border-[#C59E55]/42 bg-[#FDF7EC]/80 px-3.5 py-2.5 shadow-[0_10px_28px_rgba(68,42,16,0.12)] backdrop-blur-[3px] sm:max-w-[348px] sm:px-4 sm:py-3">
                   <div className="relative pl-6">
                     {/* Continuous background vertical timeline track */}
                     <span
@@ -550,23 +550,23 @@ export function PalaceHero({
                             key={item.time}
                             type="button"
                             onClick={() => scrollToStop(2 + idx)}
-                            className="flex w-full items-center rounded-xl px-3 py-2 text-left transition-colors"
+                            className="flex w-full items-center rounded-xl px-3 py-1.5 text-left transition-colors"
                             style={{ height: `${ROW_HEIGHT_PX}px` }}
                           >
                             <div className="flex min-w-0 flex-col justify-center gap-0.5">
                               <span
-                                className={`text-[11px] font-bold tracking-[0.09em] tabular-nums transition-colors duration-300 sm:text-[11.5px] ${
+                                className={`text-[12.5px] font-bold tracking-[0.08em] tabular-nums transition-colors duration-300 sm:text-[13.5px] ${
                                   isActive ? 'text-[#8C5D1E]' : 'text-[#8C6A44]/75'
                                 }`}
                               >
                                 {item.time}
                               </span>
                               <span
-                                className={`leading-[1.35] transition-colors duration-300 ${
+                                className={`leading-[1.32] transition-colors duration-300 ${
                                   language === 'ta'
-                                    ? 'text-[11.5px] font-semibold sm:text-[12.5px]'
-                                    : 'text-[12.5px] font-semibold sm:text-[13.5px]'
-                                } ${isActive ? 'text-[#2D1A0E]' : 'text-[#5C412B]/78'}`}
+                                    ? 'text-[14px] font-semibold sm:text-[15px]'
+                                    : 'text-[14.5px] font-semibold sm:text-[15.5px]'
+                                } ${isActive ? 'text-[#2D1A0E]' : 'text-[#5C412B]/80'}`}
                               >
                                 {item.label[language]}
                               </span>
@@ -581,7 +581,7 @@ export function PalaceHero({
 
               {/* Stop 5: Dua (துஆ) */}
               <div
-                className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-1 will-change-[opacity,transform]"
+                className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-0.5 will-change-[opacity,transform]"
                 style={{
                   opacity: duaOpacity,
                   transform: `translate3d(0, ${duaY}px, 0)`,
@@ -589,42 +589,42 @@ export function PalaceHero({
                 }}
               >
                 <h2
-                  className={`mb-2 leading-tight text-[#8C5E26] ${
+                  className={`mb-2.5 leading-tight text-[#8C5E26] ${
                     language === 'ta'
-                      ? 'text-[18.5px] font-bold sm:text-[21px]'
-                      : 'font-script text-[31px] font-normal sm:text-[35px]'
+                      ? 'text-[23px] font-bold sm:text-[26px]'
+                      : 'font-script text-[39px] font-normal sm:text-[45px]'
                   }`}
                   style={{ textShadow: '0 1px 10px rgba(255,249,235,0.75)' }}
                 >
                   {copy.duaTitle}
                 </h2>
 
-                <div className="w-full max-w-[248px] rounded-2xl border border-[#C59E55]/42 bg-[#FDF7EC]/82 px-3.5 py-3 text-center shadow-[0_10px_28px_rgba(68,42,16,0.12)] backdrop-blur-[3px] sm:max-w-[280px] sm:px-4 sm:py-3.5">
+                <div className="w-full max-w-[314px] rounded-2xl border border-[#C59E55]/42 bg-[#FDF7EC]/84 px-4 py-4 text-center shadow-[0_10px_28px_rgba(68,42,16,0.12)] backdrop-blur-[3px] sm:max-w-[352px] sm:px-5 sm:py-5">
                   <p
                     lang="ar"
                     dir="rtl"
-                    className="font-arabic text-[15.5px] font-bold leading-[1.7] text-[#2F1B0E] sm:text-[18px]"
+                    className="font-arabic text-balance text-[19.5px] font-bold leading-[1.7] text-[#2F1B0E] sm:text-[22px]"
                   >
                     {DUA_CONTENT.arabic}
                   </p>
 
-                  <div className="mx-auto my-2 h-px w-12 bg-[#B99352]/70" aria-hidden="true" />
+                  <div className="mx-auto my-2.5 h-px w-14 bg-[#B99352]/70" aria-hidden="true" />
 
                   <p
                     className={`leading-snug text-[#6B4A2B] ${
                       language === 'ta'
-                        ? 'text-[9.5px] font-semibold sm:text-[10.5px]'
-                        : 'text-[11px] font-medium italic sm:text-[12px]'
+                        ? 'text-[12.5px] font-semibold sm:text-[13.5px]'
+                        : 'text-[13.5px] font-medium italic sm:text-[14.5px]'
                     }`}
                   >
                     {DUA_CONTENT.transliteration[language]}
                   </p>
 
                   <p
-                    className={`mt-2 leading-snug text-[#3B2516] ${
+                    className={`mt-2.5 leading-snug text-[#3B2516] ${
                       language === 'ta'
-                        ? 'text-[9.5px] font-semibold sm:text-[10.5px]'
-                        : 'text-[11.5px] font-medium sm:text-[12.5px]'
+                        ? 'text-[12.5px] font-semibold sm:text-[13.5px]'
+                        : 'text-[14px] font-medium sm:text-[15px]'
                     }`}
                   >
                     {DUA_CONTENT.meaning[language]}
@@ -634,14 +634,14 @@ export function PalaceHero({
 
               {/* Stop 6: Royal Top-to-Bottom Unfurling Scroll — Advance Thanks Note */}
               <div
-                className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-1 will-change-[opacity,transform]"
+                className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-0.5 will-change-[opacity,transform]"
                 style={{
                   opacity: thanksOpacity,
                   transform: `translate3d(0, ${thanksY}px, 0)`,
                   visibility: thanksOpacity <= 0.01 ? 'hidden' : 'visible',
                 }}
               >
-                <div className="relative flex w-full max-w-[238px] flex-col items-center sm:max-w-[264px]">
+                <div className="relative flex w-full max-w-[298px] flex-col items-center sm:max-w-[328px]">
                   {/* Top Ornate Gold Scroll Roller */}
                   <div className="relative z-20 flex w-[108%] items-center" aria-hidden="true">
                     <span className="h-4 w-2.5 shrink-0 rounded-full border border-[#8E6628]/80 bg-gradient-to-b from-[#EAD092] via-[#C19344] to-[#7D5720] shadow-sm" />
@@ -653,7 +653,7 @@ export function PalaceHero({
                   <div className="relative w-full">
                     <div
                       key={scrollUnfurlActive ? `scroll-${thanksPlayKey}` : 'scroll-idle'}
-                      className={`relative w-full overflow-hidden border-x border-[#C49E5A]/55 bg-gradient-to-b from-[#F7EBD6]/96 via-[#FDF7EC]/96 to-[#F1E0C4]/96 px-4 py-5 shadow-[0_14px_30px_rgba(66,40,18,0.18)] backdrop-blur-[2px] sm:px-5 sm:py-6 ${
+                      className={`relative w-full overflow-hidden border-x border-[#C49E5A]/55 bg-gradient-to-b from-[#F7EBD6]/96 via-[#FDF7EC]/96 to-[#F1E0C4]/96 px-5 py-6 shadow-[0_14px_30px_rgba(66,40,18,0.18)] backdrop-blur-[2px] sm:px-6 sm:py-7 ${
                         scrollUnfurlActive ? 'animate-scroll-unfurl' : ''
                       }`}
                     >
@@ -666,42 +666,42 @@ export function PalaceHero({
                         <h2
                           className={`leading-tight text-[#8C5E26] ${
                             language === 'ta'
-                              ? 'text-[17px] font-bold sm:text-[19.5px]'
-                              : 'font-script text-[30px] font-normal sm:text-[34px]'
+                              ? 'text-[23px] font-bold sm:text-[26px]'
+                              : 'font-script text-[39px] font-normal sm:text-[45px]'
                           }`}
                         >
                           {copy.thanksTitle}
                         </h2>
 
                         <div
-                          className="my-2.5 h-px w-12 bg-[#B99352]/75"
+                          className="my-3 h-px w-14 bg-[#B99352]/75"
                           aria-hidden="true"
                         />
 
                         <p
-                          className={`max-w-[208px] leading-relaxed text-[#422B1B] sm:max-w-[232px] ${
+                          className={`max-w-[266px] leading-relaxed text-[#422B1B] sm:max-w-[292px] ${
                             language === 'ta'
-                              ? 'text-[11.5px] font-semibold sm:text-[12.5px]'
-                              : 'text-[13px] font-medium italic sm:text-[14px]'
+                              ? 'text-[14px] font-semibold sm:text-[15.5px]'
+                              : 'text-[15.5px] font-medium italic sm:text-[17px]'
                           }`}
                         >
                           {copy.thanksMessage}
                         </p>
 
                         <p
-                          className={`mt-3 text-[#7A5427] ${
+                          className={`mt-4 text-[#7A5427] ${
                             language === 'ta'
-                              ? 'text-[11px] font-semibold'
-                              : 'text-[11.5px] font-semibold tracking-[0.06em]'
+                              ? 'text-[13px] font-semibold sm:text-[14px]'
+                              : 'text-[13.5px] font-semibold tracking-[0.06em] sm:text-[14.5px]'
                           }`}
                         >
                           {copy.thanksClosing}
                         </p>
                         <p
-                          className={`mt-0.5 font-bold leading-snug text-[#331E11] ${
+                          className={`mt-1 font-bold leading-snug text-[#331E11] ${
                             language === 'ta'
-                              ? 'text-[13px] sm:text-[14.5px]'
-                              : 'text-[14px] tracking-[0.03em] sm:text-[15.5px]'
+                              ? 'text-[17px] sm:text-[19px]'
+                              : 'text-[17.5px] tracking-[0.02em] sm:text-[19.5px]'
                           }`}
                         >
                           {data.groomName[language]}
@@ -754,7 +754,7 @@ export function PalaceHero({
           style={{ opacity: showScrollCue ? 1 : 0 }}
           aria-hidden="true"
         >
-          <div className="animate-scroll-hint inline-flex items-center gap-1 rounded-full bg-[#FAF4EA]/90 px-3 py-1 text-[10.5px] font-semibold text-[#5E402A] shadow-sm backdrop-blur-sm sm:text-[11.5px]">
+          <div className="animate-scroll-hint inline-flex items-center gap-1 rounded-full bg-[#FAF4EA]/92 px-3.5 py-1.5 text-[11.5px] font-semibold text-[#5E402A] shadow-sm backdrop-blur-sm sm:text-[12.5px]">
             <span>{copy.scrollHint}</span>
             <ChevronDown className="h-3.5 w-3.5 text-[#8C5E26]" />
           </div>
