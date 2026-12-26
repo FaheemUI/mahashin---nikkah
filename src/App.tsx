@@ -164,9 +164,9 @@ export default function App() {
         type="button"
         onClick={handleToggleLanguage}
         aria-label={copy.switchLangAria}
-        className="fixed top-4 left-4 z-50 inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#C5A05A]/45 bg-[#FAF4EA]/88 px-4 py-1.5 text-xs font-semibold text-[#3B2618] shadow-sm backdrop-blur-md transition-colors hover:bg-[#FAF4EA]"
+        className="fixed top-4 left-4 z-50 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#C5A05A]/50 bg-[#FAF4EA]/92 px-4 py-2 text-[13px] font-semibold text-[#3B2618] shadow-[0_6px_18px_rgba(68,42,16,0.16)] backdrop-blur-md transition-all hover:bg-[#FAF4EA] active:scale-[0.97] sm:min-h-[46px] sm:px-5 sm:text-[13.5px]"
       >
-        <Globe className="h-3.5 w-3.5 text-[#8A612B]" />
+        <Globe className="h-4 w-4 text-[#8A612B]" />
         <span className="whitespace-nowrap">{copy.switchLangLabel}</span>
       </button>
 
@@ -177,9 +177,9 @@ export default function App() {
         onClick={handleToggleSound}
         aria-label={soundEnabled ? copy.soundOn : copy.soundOff}
         aria-pressed={soundEnabled}
-        className="fixed top-4 right-4 z-50 flex h-[42px] w-[42px] items-center justify-center rounded-full bg-[#C49E4D] text-[#FAF5EC] shadow-[0_6px_18px_rgba(78,52,22,0.3)] transition-transform duration-150 hover:scale-105 active:scale-95"
+        className="fixed top-4 right-4 z-50 flex h-[44px] w-[44px] items-center justify-center rounded-full bg-[#C49E4D] text-[#FAF5EC] shadow-[0_6px_20px_rgba(78,52,22,0.32)] transition-transform duration-150 hover:scale-105 active:scale-95 sm:h-[46px] sm:w-[46px]"
       >
-        {soundEnabled ? <Volume2 className="h-[18px] w-[18px]" /> : <VolumeX className="h-[18px] w-[18px]" />}
+        {soundEnabled ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
       </button>
 
       {/* Minimal Royal Palace Archway View with multi-layer parallax */}

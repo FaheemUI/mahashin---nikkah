@@ -748,28 +748,31 @@ export function PalaceHero({
           </div>
         </div>
 
-        {/* Gentle Scroll Cue positioned cleanly above bottom controls with zero overlap */}
+        {/* Gentle Scroll Cue positioned cleanly above the taller mobile-app bottom controls */}
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-[96px] z-20 flex justify-center transition-opacity duration-500 sm:bottom-[114px]"
+          className="pointer-events-none absolute inset-x-0 bottom-[calc(122px+env(safe-area-inset-bottom))] z-20 flex justify-center transition-opacity duration-500 sm:bottom-[138px]"
           style={{ opacity: showScrollCue ? 1 : 0 }}
           aria-hidden="true"
         >
-          <div className="animate-scroll-hint inline-flex items-center gap-1 rounded-full bg-[#FAF4EA]/92 px-3.5 py-1.5 text-[11.5px] font-semibold text-[#5E402A] shadow-sm backdrop-blur-sm sm:text-[12.5px]">
+          <div className="animate-scroll-hint inline-flex items-center gap-1 rounded-full border border-[#C7A062]/35 bg-[#FAF4EA]/94 px-3.5 py-1.5 text-[12px] font-semibold text-[#5E402A] shadow-sm backdrop-blur-sm sm:text-[12.5px]">
             <span>{copy.scrollHint}</span>
-            <ChevronDown className="h-3.5 w-3.5 text-[#8C5E26]" />
+            <ChevronDown className="h-4 w-4 text-[#8C5E26]" />
           </div>
         </div>
 
-        {/* Layer 4: Fixed Bottom Controls — exact same placement, now synced with native scrolling */}
+        {/* Layer 4: Fixed Bottom Mobile-App Navigation Dock & Action Buttons */}
         <div
-          className="absolute inset-x-0 bottom-2.5 z-30 flex flex-col items-center gap-1.5 px-1.5 pb-[env(safe-area-inset-bottom)] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:bottom-4 sm:gap-2 sm:px-3"
+          className="absolute inset-x-0 bottom-3 z-30 flex flex-col items-center gap-2 px-2.5 pb-[env(safe-area-inset-bottom)] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:bottom-4 sm:gap-2.5 sm:px-3.5"
           style={{
             opacity: rackFocusDone ? 1 : 0,
             transform: rackFocusDone ? 'translateY(0)' : 'translateY(14px)',
             transitionDelay: '220ms',
           }}
         >
-          <div className="relative inline-flex max-w-full items-center gap-0.5 overflow-x-auto no-scrollbar rounded-full border border-[#C7A062]/45 bg-[#FAF4EA]/92 p-0.5 shadow-sm backdrop-blur-md">
+          <nav
+            aria-label="Invitation sections"
+            className="relative flex w-full max-w-[460px] items-center gap-0.5 overflow-x-auto no-scrollbar rounded-full border border-[#C7A062]/50 bg-[#FAF4EA]/94 p-1 shadow-[0_8px_24px_rgba(52,32,16,0.18)] backdrop-blur-md"
+          >
             {(
               [
                 ['ceremony', copy.invitationTab],
@@ -783,9 +786,13 @@ export function PalaceHero({
                 key={section}
                 type="button"
                 onClick={() => scrollToStop(SECTION_TO_STOP[section])}
-                className={`min-h-[29px] shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[9.5px] font-semibold transition-colors min-[390px]:px-2.5 min-[390px]:text-[10px] sm:min-h-[33px] sm:px-3 sm:text-[11px] ${
+                className={`min-h-[40px] flex-auto shrink-0 whitespace-nowrap rounded-full px-2 py-1.5 font-semibold transition-all active:scale-[0.96] min-[390px]:px-2.5 sm:min-h-[44px] sm:px-3 ${
+                  language === 'ta'
+                    ? 'text-[10.5px] min-[390px]:text-[11px] min-[420px]:text-[11.5px] sm:text-[12.5px]'
+                    : 'text-[11px] min-[390px]:text-[12px] min-[420px]:text-[12.5px] sm:text-[13px]'
+                } ${
                   activeSection === section
-                    ? 'bg-[#6F4E37] text-[#FAF5EC]'
+                    ? 'bg-[#6F4E37] text-[#FAF5EC] shadow-[0_3px_10px_rgba(68,42,16,0.28)]'
                     : 'text-[#5A422F] hover:text-[#2D1E13]'
                 }`}
               >
@@ -795,37 +802,49 @@ export function PalaceHero({
 
             {/* Continuous golden scroll progress hairline */}
             <span
-              className="pointer-events-none absolute inset-x-3 bottom-0 h-[1.5px] origin-left bg-[#C59B4E]/80"
+              className="pointer-events-none absolute inset-x-4 bottom-0 h-[2px] origin-left rounded-full bg-[#C59B4E]/85"
               style={{ transform: `scaleX(${overallProgress})` }}
               aria-hidden="true"
             />
-          </div>
+          </nav>
 
-          <div className="flex max-w-full items-center justify-center gap-1 sm:gap-1.5">
+          <div className="flex w-full max-w-[460px] items-center justify-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => downloadCalendarInvite(data)}
-              className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-[#2C1E14]/65 px-2.5 py-0.5 text-[10px] font-semibold text-[#FAF5EC] backdrop-blur-md transition-colors hover:bg-[#2C1E14]/85 sm:min-h-[34px] sm:gap-1.5 sm:px-3.5 sm:text-[11px]"
+              className={`inline-flex min-h-[42px] flex-auto items-center justify-center gap-1.5 rounded-full border border-[#FAF5EC]/18 bg-[#2C1E14]/76 px-2.5 py-2 font-semibold text-[#FAF5EC] shadow-[0_6px_18px_rgba(32,18,8,0.28)] backdrop-blur-md transition-all hover:bg-[#2C1E14]/90 active:scale-[0.97] sm:min-h-[46px] sm:gap-2 sm:px-3.5 ${
+                language === 'ta'
+                  ? 'text-[10.5px] min-[390px]:text-[11px] min-[420px]:text-[11.5px] sm:text-[12.5px]'
+                  : 'text-[11.5px] min-[390px]:text-[12px] min-[420px]:text-[12.5px] sm:text-[13px]'
+              }`}
             >
-              <CalendarPlus className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+              <CalendarPlus className="h-4 w-4 shrink-0 sm:h-[18px] sm:w-[18px]" />
               <span className="whitespace-nowrap">{copy.saveTheDate}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setMapOpen(true)}
-              className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-[#2C1E14]/65 px-2.5 py-0.5 text-[10px] font-semibold text-[#FAF5EC] backdrop-blur-md transition-colors hover:bg-[#2C1E14]/85 sm:min-h-[34px] sm:gap-1.5 sm:px-3.5 sm:text-[11px]"
+              className={`inline-flex min-h-[42px] flex-auto items-center justify-center gap-1.5 rounded-full border border-[#FAF5EC]/18 bg-[#2C1E14]/76 px-2.5 py-2 font-semibold text-[#FAF5EC] shadow-[0_6px_18px_rgba(32,18,8,0.28)] backdrop-blur-md transition-all hover:bg-[#2C1E14]/90 active:scale-[0.97] sm:min-h-[46px] sm:gap-2 sm:px-3.5 ${
+                language === 'ta'
+                  ? 'text-[10.5px] min-[390px]:text-[11px] min-[420px]:text-[11.5px] sm:text-[12.5px]'
+                  : 'text-[11.5px] min-[390px]:text-[12px] min-[420px]:text-[12.5px] sm:text-[13px]'
+              }`}
             >
-              <MapPin className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+              <MapPin className="h-4 w-4 shrink-0 sm:h-[18px] sm:w-[18px]" />
               <span className="whitespace-nowrap">{copy.openMaps}</span>
             </button>
 
             <button
               type="button"
               onClick={onReplay}
-              className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-[#2C1E14]/65 px-2.5 py-0.5 text-[10px] font-semibold text-[#FAF5EC] backdrop-blur-md transition-colors hover:bg-[#2C1E14]/85 sm:min-h-[34px] sm:gap-1.5 sm:px-3.5 sm:text-[11px]"
+              className={`inline-flex min-h-[42px] flex-auto items-center justify-center gap-1.5 rounded-full border border-[#FAF5EC]/18 bg-[#2C1E14]/76 px-2.5 py-2 font-semibold text-[#FAF5EC] shadow-[0_6px_18px_rgba(32,18,8,0.28)] backdrop-blur-md transition-all hover:bg-[#2C1E14]/90 active:scale-[0.97] sm:min-h-[46px] sm:gap-2 sm:px-3.5 ${
+                language === 'ta'
+                  ? 'text-[10.5px] min-[390px]:text-[11px] min-[420px]:text-[11.5px] sm:text-[12.5px]'
+                  : 'text-[11.5px] min-[390px]:text-[12px] min-[420px]:text-[12.5px] sm:text-[13px]'
+              }`}
             >
-              <RotateCcw className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+              <RotateCcw className="h-4 w-4 shrink-0 sm:h-[18px] sm:w-[18px]" />
               <span className="whitespace-nowrap">{copy.replay}</span>
             </button>
           </div>
