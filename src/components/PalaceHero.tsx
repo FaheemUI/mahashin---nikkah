@@ -7,11 +7,11 @@ import {
   type InvitationData,
   type Language,
   UI_COPY,
-  downloadCalendarInvite,
   getLocalizedDateParts,
 } from '../data/invitation';
 import { useParallax } from '../hooks/useParallax';
 import { AmbientMotes } from './AmbientMotes';
+import { SaveTheDateModal } from './SaveTheDateModal';
 import { VenueMapModal } from './VenueMapModal';
 
 interface PalaceHeroProps {
@@ -61,6 +61,8 @@ export function PalaceHero({
   const [rackFocusDone, setRackFocusDone] = useState(false);
   const [introDone, setIntroDone] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
+  const [saveOpen, setSaveOpen] = useState(false);
+  const modalOpen = mapOpen || saveOpen;
 
   const [scrollPos, setScrollPos] = useState(0); // continuous 0..6
   const [thanksPlayKey, setThanksPlayKey] = useState(0);
@@ -193,7 +195,7 @@ export function PalaceHero({
   const thanksY = -thanksDist * 24;
   const scrollUnfurlActive = rackFocusDone && scrollPos >= 5.35;
 
-  const showScrollCue = introDone && scrollPos < 0.25 && !mapOpen;
+  const showScrollCue = introDone && scrollPos < 0.25 && !modalOpen;
   const overallProgress = clamp(scrollNorm, 0, 1);
 
   return (
@@ -220,9 +222,9 @@ export function PalaceHero({
           tabIndex={-1}
           aria-label="Wedding invitation story"
           className={`relative h-[100dvh] w-full no-scrollbar snap-y snap-mandatory overscroll-contain outline-none sm:h-[min(92dvh,860px)] ${
-            rackFocusDone && !mapOpen ? 'overflow-y-auto' : 'overflow-y-hidden'
+            rackFocusDone && !modalOpen ? 'overflow-y-auto' : 'overflow-y-hidden'
           }`}
-          style={{ touchAction: rackFocusDone && !mapOpen ? 'pan-y' : 'none' }}
+          style={{ touchAction: rackFocusDone && !modalOpen ? 'pan-y' : 'none' }}
         >
           {/* Sticky Pinned Visual Stage — stays locked to the card frame while scrolling */}
           <div className="sticky top-0 z-0 h-[100dvh] w-full overflow-hidden sm:h-[min(92dvh,860px)]">
@@ -748,9 +750,9 @@ export function PalaceHero({
           </div>
         </div>
 
-        {/* Gentle Scroll Cue positioned cleanly above the taller mobile-app bottom controls */}
+        {/* Gentle Scroll Cue positioned cleanly above the raised mobile-app bottom controls */}
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-[calc(122px+env(safe-area-inset-bottom))] z-20 flex justify-center transition-opacity duration-500 sm:bottom-[138px]"
+          className="pointer-events-none absolute inset-x-0 bottom-[calc(174px+env(safe-area-inset-bottom))] z-20 flex justify-center transition-opacity duration-500 sm:bottom-[146px]"
           style={{ opacity: showScrollCue ? 1 : 0 }}
           aria-hidden="true"
         >
@@ -760,9 +762,9 @@ export function PalaceHero({
           </div>
         </div>
 
-        {/* Layer 4: Fixed Bottom Mobile-App Navigation Dock & Action Buttons */}
+        {/* Layer 4: Fixed Bottom Mobile-App Navigation Dock & Action Buttons (clears Netlify floating badge) */}
         <div
-          className="absolute inset-x-0 bottom-3 z-30 flex flex-col items-center gap-2 px-2.5 pb-[env(safe-area-inset-bottom)] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:bottom-4 sm:gap-2.5 sm:px-3.5"
+          className="absolute inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-30 flex flex-col items-center gap-2 px-2.5 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:bottom-6 sm:gap-2.5 sm:px-3.5"
           style={{
             opacity: rackFocusDone ? 1 : 0,
             transform: rackFocusDone ? 'translateY(0)' : 'translateY(14px)',
@@ -811,7 +813,7 @@ export function PalaceHero({
           <div className="flex w-full max-w-[460px] items-center justify-center gap-1.5 sm:gap-2">
             <button
               type="button"
-              onClick={() => downloadCalendarInvite(data)}
+              onClick={() => setSaveOpen(true)}
               className={`inline-flex min-h-[42px] flex-auto items-center justify-center gap-1.5 rounded-full border border-[#FAF5EC]/18 bg-[#2C1E14]/76 px-2.5 py-2 font-semibold text-[#FAF5EC] shadow-[0_6px_18px_rgba(32,18,8,0.28)] backdrop-blur-md transition-all hover:bg-[#2C1E14]/90 active:scale-[0.97] sm:min-h-[46px] sm:gap-2 sm:px-3.5 ${
                 language === 'ta'
                   ? 'text-[10.5px] min-[390px]:text-[11px] min-[420px]:text-[11.5px] sm:text-[12.5px]'
@@ -850,6 +852,13 @@ export function PalaceHero({
           </div>
         </div>
       </div>
+
+      <SaveTheDateModal
+        open={saveOpen}
+        data={data}
+        language={language}
+        onClose={() => setSaveOpen(false)}
+      />
 
       <VenueMapModal
         open={mapOpen}

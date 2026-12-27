@@ -115,6 +115,13 @@ export const UI_COPY = {
     copyMapLink: 'இணைப்பை நகலெடுக்க',
     linkCopied: 'நகலெடுக்கப்பட்டது',
     closeMap: 'மூடுக',
+    saveModalTitle: 'தேதியைச் சேமிக்க',
+    saveModalSubtitle: 'உங்கள் நாட்காட்டியில் திருமண அழைப்பைச் சேர்க்கவும்',
+    addToGoogleCalendar: 'கூகுள் கேலெண்டரில் சேர்க்க',
+    addToAppleCalendar: 'ஆப்பிள் / போன் கேலெண்டர் (.ics)',
+    addToOutlookCalendar: 'அவுட்லுக் கேலெண்டரில் சேர்க்க',
+    icsDownloaded: 'கோப்பு சேமிக்கப்பட்டது! நாட்காட்டியில் திறக்கவும்',
+    calendarSavedNote: 'நிகழ்ச்சி நிரல், இருப்பிடம் & நினைவூட்டலுடன் சேரும்',
   },
   en: {
     holdHint: 'Press & Hold to Open',
@@ -146,6 +153,13 @@ export const UI_COPY = {
     copyMapLink: 'Copy Link',
     linkCopied: 'Copied!',
     closeMap: 'Close',
+    saveModalTitle: 'Save the Date',
+    saveModalSubtitle: 'Add this wedding ceremony to your calendar',
+    addToGoogleCalendar: 'Add to Google Calendar',
+    addToAppleCalendar: 'Apple / Phone Calendar (.ics)',
+    addToOutlookCalendar: 'Add to Outlook Calendar',
+    icsDownloaded: 'Calendar file saved! Tap to open',
+    calendarSavedNote: 'Includes schedule, venue location & reminder',
   },
 } as const;
 
@@ -214,31 +228,114 @@ export function getLocalizedDateParts(iso: string, lang: Language) {
   };
 }
 
-export function downloadCalendarInvite(data: InvitationData) {
-  const start = new Date(data.weddingDateIso);
-  if (Number.isNaN(start.getTime())) return;
-  const end = new Date(start.getTime() + 4 * 60 * 60 * 1000);
+const IST_OFFSET_MINUTES = 5 * 60 + 30;
+const EVENT_DURATION_HOURS = 4;
 
-  const toIcsDate = (d: Date) =>
-    d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+function parseWeddingIstDates(iso: string) {
+  const match = iso.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if (!match) return null;
+  const [, y, m, d, hh, mm] = match.map(Number);
+  const startUtcMs = Date.UTC(y, m - 1, d, hh, mm) - IST_OFFSET_MINUTES * 60 * 1000;
+  const endUtcMs = startUtcMs + EVENT_DURATION_HOURS * 60 * 60 * 1000;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const startLocalIso = `${y}-${pad(m)}-${pad(d)}T${pad(hh)}:${pad(mm)}:00+05:30`;
+  const endHour = hh + EVENT_DURATION_HOURS;
+  const endLocalIso = `${y}-${pad(m)}-${pad(d)}T${pad(endHour)}:${pad(mm)}:00+05:30`;
+  return {
+    startUtc: new Date(startUtcMs),
+    endUtc: new Date(endUtcMs),
+    startLocalIso,
+    endLocalIso,
+  };
+}
 
+function toCompactUtc(date: Date) {
+  return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+}
+
+export function getCalendarEventDetails(data: InvitationData, language: Language) {
+  const scheduleSummary = EVENT_SCHEDULE.map(
+    (item) => `${item.time} - ${item.label[language]}`,
+  ).join('\n');
+
+  const title = `${data.groomName[language]} & ${data.brideName[language]} — ${data.ceremonyTitle[language]}`;
+  const location = `${data.venueName[language]}, ${data.venueCity[language]}`;
+  const description = [
+    `${data.invitationLead[language]}`,
+    `${data.ceremonyTitle[language]}: ${data.groomName[language]} & ${data.brideName[language]}`,
+    '',
+    `${UI_COPY[language].eventsTitle}:`,
+    scheduleSummary,
+    ...(data.mapUrl ? ['', `Google Maps: ${data.mapUrl}`] : []),
+  ].join('\n');
+
+  return { title, location, description };
+}
+
+export function getGoogleCalendarUrl(data: InvitationData, language: Language) {
+  const dates = parseWeddingIstDates(data.weddingDateIso);
+  if (!dates) return '';
+  const { title, location, description } = getCalendarEventDetails(data, language);
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: title,
+    dates: `${toCompactUtc(dates.startUtc)}/${toCompactUtc(dates.endUtc)}`,
+    ctz: 'Asia/Kolkata',
+    details: description,
+    location,
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+export function getOutlookCalendarUrl(data: InvitationData, language: Language) {
+  const dates = parseWeddingIstDates(data.weddingDateIso);
+  if (!dates) return '';
+  const { title, location, description } = getCalendarEventDetails(data, language);
+  const params = new URLSearchParams({
+    path: '/calendar/action/compose',
+    rru: 'addevent',
+    subject: title,
+    startdt: dates.startLocalIso,
+    enddt: dates.endLocalIso,
+    body: description,
+    location,
+  });
+  return `https://outlook.live.com/calendar/0/deeplink/compose?${params.toString()}`;
+}
+
+export function downloadCalendarInvite(data: InvitationData, language: Language = 'en') {
+  const dates = parseWeddingIstDates(data.weddingDateIso);
+  if (!dates) return;
+
+  const { title, location, description } = getCalendarEventDetails(data, language);
   const escapeText = (val: string) =>
     val.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
 
   const icsLines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Atelier Vows//Wedding Invitation//EN',
+    'PRODID:-//Wedding Invitation//Save The Date//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
-    `UID:${Date.now()}@atelier-vows.local`,
-    `DTSTAMP:${toIcsDate(new Date())}`,
-    `DTSTART:${toIcsDate(start)}`,
-    `DTEND:${toIcsDate(end)}`,
-    `SUMMARY:${escapeText(`${data.groomName.en} & ${data.brideName.en} — Wedding Ceremony`)}`,
-    `LOCATION:${escapeText(`${data.venueName.en}, ${data.venueCity.en}`)}`,
-    `DESCRIPTION:${escapeText(`${data.invitationLead.en} ${data.ceremonyTitle.en} — ${data.groomName.en} & ${data.brideName.en}${data.mapUrl ? `\nMap: ${data.mapUrl}` : ''}`)}`,
+    `UID:${Date.now()}@wedding-invitation.local`,
+    `DTSTAMP:${toCompactUtc(new Date())}`,
+    `DTSTART:${toCompactUtc(dates.startUtc)}`,
+    `DTEND:${toCompactUtc(dates.endUtc)}`,
+    `SUMMARY:${escapeText(title)}`,
+    `LOCATION:${escapeText(location)}`,
+    `DESCRIPTION:${escapeText(description)}`,
+    ...(data.mapUrl ? [`URL:${data.mapUrl}`] : []),
+    'BEGIN:VALARM',
+    'TRIGGER:-P1D',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:${escapeText(title)}`,
+    'END:VALARM',
+    'BEGIN:VALARM',
+    'TRIGGER:-PT2H',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:${escapeText(title)}`,
+    'END:VALARM',
     'END:VEVENT',
     'END:VCALENDAR',
   ].join('\r\n');
@@ -251,5 +348,6 @@ export function downloadCalendarInvite(data: InvitationData) {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
