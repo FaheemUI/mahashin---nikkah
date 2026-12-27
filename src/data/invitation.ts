@@ -30,7 +30,7 @@ export const ART_ASSETS = {
   palaceArchHero: '/src/assets/images/nikkah_palace_sunset_1798322046963.jpg',
   bismillahCalligraphy: '/assets/aistudio/bismillah_transparent.png',
   weddingSong:
-    '/assets/aistudio/Nagoor_E_M_hanifa_tamil_songs__Valga_valgave_valgave__muslim_songs__Islam_news_tamil_-_Islam_news_-_Tamil_be4a24fd.mp3',
+    '/assets/aistudio/Wedding_Nasheed__Muhammad_Al_Muqit__English_Lyrics__-_Nasheed_Vocals__eb0cb786.mp3',
 } as const;
 
 export const DEFAULT_INVITATION: InvitationData = {
