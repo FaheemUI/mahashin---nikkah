@@ -708,6 +708,21 @@ export function PalaceHero({
                         >
                           {data.groomName[language]}
                         </p>
+                        <span
+                          className="font-script my-0.5 text-[24px] leading-none text-[#9B6D30] sm:text-[26px]"
+                          aria-hidden="true"
+                        >
+                          {copy.andSymbol}
+                        </span>
+                        <p
+                          className={`font-bold leading-snug text-[#331E11] ${
+                            language === 'ta'
+                              ? 'text-[17px] sm:text-[19px]'
+                              : 'text-[17.5px] tracking-[0.02em] sm:text-[19.5px]'
+                          }`}
+                        >
+                          {data.brideName[language]}
+                        </p>
                       </div>
                     </div>
 
